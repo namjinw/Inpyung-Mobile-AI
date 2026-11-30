@@ -15,6 +15,7 @@ const check = require('./lib/check.cjs')
 const install = require('./lib/install.cjs')
 const settings = require('./lib/settings.cjs')
 const session = require('./lib/session.cjs')
+const update = require('./lib/update.cjs')
 
 const cfg = require('./lib/envfile.cjs').load(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')))
 const SMOKE = process.argv.includes('--smoke') // 화면이 뜨는지만 확인하고 끝내는 테스트용
@@ -186,6 +187,8 @@ app.on('window-all-closed', () => app.quit())
 app.whenReady().then(async () => {
   paths.init(app.getPath('documents'))
   createWindow()
+  // 화면이 뜬 뒤에 확인해야 로그가 화면에도 보인다.
+  if (!SMOKE) win.webContents.once('did-finish-load', () => update.start(() => win, () => busy))
   if (SMOKE) {
     win.webContents.once('did-finish-load', async () => {
       await new Promise((r2) => setTimeout(r2, 1500))

@@ -86,6 +86,22 @@ npm run pack
 
 `release/` 폴더에 `WordSkillApp.exe`가 만들어져요. `.env`는 포함되지 않으니 exe 옆에 `.env`를 두세요. `release/`와 exe는 git에 올라가지 않아요.
 
+## 자동 업데이트
+
+설치 파일로 설치한 앱은 켤 때 GitHub의 **최신 릴리스**를 확인해요. 새 버전이 있으면 뒤에서 내려받고 "지금 다시 시작 / 나중에"를 물어봐요. "나중에"를 고르면 앱을 끌 때 설치돼요. 확인에 실패해도 앱은 그대로 쓸 수 있고 [로그]에 이유가 남아요. 폴더 버전(`npm run pack`)과 개발 실행은 확인하지 않아요.
+
+### 새 버전을 내보내는 순서
+
+1. `package.json`과 `package-lock.json`의 `version`을 올려요. **올리지 않으면 업데이트로 보지 않아요.**
+2. 커밋하고 push한 뒤 같은 번호의 태그(`vX.Y.Z`)를 만들어요.
+3. `npm run dist`
+4. GitHub 릴리스를 만들고 `release-setup/`의 **세 파일을 모두** 올린 뒤 **Publish release**를 눌러요. (초안이나 pre-release는 확인하지 않아요.)
+   - `WordSkill-Setup.exe`
+   - `WordSkill-Setup.exe.blockmap`
+   - `latest.yml`
+
+코드 서명이 없어서 업데이트의 안전은 GitHub 계정에 달려 있어요. 저장소 계정에는 2단계 인증을 켜 두세요. 자동 업데이트가 없는 예전 버전(0.7.1까지 배포한 것)은 한 번은 직접 설치해야 해요.
+
 ## 설정 (`app/config.json`)
 
 | 키 | 설명 |
@@ -106,7 +122,7 @@ app/
 ├─ preload.cjs     화면이 쓸 수 있는 기능만 공개
 ├─ config.json     설정
 ├─ assets/         로고, 아이콘
-├─ lib/            check, install, settings, session, paths, procs, net, env, log
+├─ lib/            check, install, settings, session, paths, procs, net, env, log, update
 └─ ui/             index.html, renderer.js, style.css
 ```
 
