@@ -47,6 +47,13 @@ async function claude(cfg, onP) {
     return { version: `${existing.version} (기존 설치 사용)`, reused: true }
   }
   const r = await resolveClaude()
+  const target = path.join(dirs.bin, 'claude.exe')
+  // 이미 받은 파일이 최신이면 다시 내려받거나 덮어쓰지 않는다.
+  if (fs.existsSync(target) && (await sha256File(target)) === r.sum) {
+    useClaude(target)
+    log(`Claude Code ${r.ver}이(가) 이미 설치돼 있어요.`)
+    return { version: `Claude Code ${r.ver} (이미 최신)`, reused: true }
+  }
   log(`Claude Code ${r.ver} (${r.platform}) 설치를 시작해요.`)
   const cached = path.join(dirs.CACHE, `claude-${r.ver}-${r.platform}.exe`)
 
@@ -60,8 +67,18 @@ async function claude(cfg, onP) {
   else await download(r.url, cached, { sha256: r.sum, onProgress: (g, t) => onP(t ? Math.round((g / t) * 90) : 0, `${mb(g)} / ${t ? mb(t) : '?'} MB 내려받는 중…`) })
 
   fs.mkdirSync(dirs.bin, { recursive: true })
-  const target = path.join(dirs.bin, 'claude.exe')
-  fs.copyFileSync(cached, target)
+  const had = fs.existsSync(target)
+  try {
+    fs.copyFileSync(cached, target)
+  } catch (e) {
+    // Claude Code 창이 켜져 있으면 Windows가 실행 파일을 잠근다. 있던 버전을 그대로 쓰고 설정 받기는 계속한다.
+    if (!had || !['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw new Error(`Claude Code를 설치하지 못했어요. 열려 있는 Claude Code 창을 닫고 다시 시도해 주세요. (${e.code || e.message})`)
+    useClaude(target)
+    const old = await run(target, ['--version'], buildEnv(null)).catch(() => '')
+    log('Claude Code 창이 켜져 있어서 프로그램 업데이트는 건너뛰었어요. 창을 모두 닫고 [설정 다시 받기]를 누르면 업데이트돼요.')
+    if (!cfg.useCache) fs.rmSync(cached, { force: true })
+    return { version: `${old || '설치된 버전'} (실행 중이라 업데이트 건너뜀)`, reused: true }
+  }
   useClaude(target)
   if (!cfg.useCache) fs.rmSync(cached, { force: true })
 
